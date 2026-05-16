@@ -5,7 +5,7 @@
 
 This repository contains the Skills Matrix Portal developed for Dawlance, a comprehensive web application designed to manage and analyze employee skills within a manufacturing environment. The portal provides tools for creating, viewing, and managing skills matrices, tracking employee performance, and gaining data-driven insights through an interactive dashboard and an AI-powered chatbot.
 
-The application is built with a modern technology stack, featuring a Next.js frontend, a MongoDB database, and integration with the Google Gemini API for advanced analytics.
+The application is built with a modern technology stack, featuring a Next.js frontend, a MySQL database, and integration with the Google Gemini API for advanced analytics.
 
 ## Key Features
 
@@ -23,7 +23,7 @@ The application is built with a modern technology stack, featuring a Next.js fro
 *   **Frontend:** [Next.js](https://nextjs.org/) (with App Router), [React](https://react.dev/), [TypeScript](https://www.typescriptlang.org/)
 *   **Styling:** [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [Framer Motion](https://www.framer.com/motion/)
 *   **Backend:** [Next.js API Routes](https://nextjs.org/docs/app/building-your-application/routing/route-handlers)
-*   **Database:** [MongoDB](https://www.mongodb.com/) with [Mongoose](https://mongoosejs.com/)
+*   **Database:** [MySQL](https://www.mysql.com/) with [mysql2](https://github.com/sidorares/node-mysql2)
 *   **AI Integration:** [Google Gemini API](https://ai.google.dev/) via `@google/generative-ai` SDK
 *   **Charts & Visualization:** [Recharts](https://recharts.org/)
 
@@ -35,7 +35,7 @@ Follow these steps to get the project running locally.
 
 *   Node.js (v18 or later)
 *   pnpm (or your preferred package manager)
-*   MongoDB instance running locally or a connection string to a cloud instance.
+*   MySQL server running locally (or a remote MySQL instance).
 
 ### Installation
 
@@ -54,8 +54,11 @@ Follow these steps to get the project running locally.
     Create a `.env.local` file in the root of the project and add the following variables.
 
     ```bash
-    # Your MongoDB connection string
-    MONGODB_URI=mongodb://localhost:27017/dawlance_manufacturing
+    # MySQL connection settings
+    DB_HOST=localhost
+    DB_USER=root
+    DB_PASSWORD=your_mysql_password
+    DB_NAME=dawlance_skills_matrix
 
     # Google Gemini API Key for the AI Chatbot (optional)
     # Get your key from https://makersuite.google.com/app/apikey
@@ -84,7 +87,7 @@ The project follows the Next.js App Router structure:
 *   `app/components/`: Shared React components used across the application.
 *   `app/(pages)/`: Different pages of the application (e.g., `/employees`, `/skills-mapping`).
 *   `hooks/`: Custom React hooks for data fetching and managing client-side state.
-*   `lib/`: Core utilities, including database connection (`mongodb.ts`), Mongoose models (`/models`), and the database seeding script (`seedDatabase.ts`).
+*   `lib/`: Core utilities, including MySQL connection (`mysql.ts`), TypeScript model interfaces (`/models`), and the database seeding script (`seedDatabase.ts`).
 *   `public/`: Static assets like images and SVGs.
 *   `scripts/`: Standalone scripts, such as the `health-check.js` script.
 

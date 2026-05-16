@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Badge } from "@/components/ui/badge"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LabelList, ResponsiveContainer, Cell } from "recharts"
 import { Info } from "lucide-react"
-import type { ManufacturingEmployee } from "@/lib/types"
+import type { ManufacturingEmployee } from "../types"
 
 interface DepartmentPerformanceOverviewProps {
   data: ManufacturingEmployee[]
@@ -25,7 +25,7 @@ export default function DepartmentPerformanceOverview({ data }: DepartmentPerfor
       const advancedCount = expertCount + highCount
       const skillSaturation = employees.length > 0 ? (advancedCount / employees.length) * 100 : 0
       const avgExperience =
-        employees.length > 0 ? employees.reduce((sum, emp) => sum + emp.yearsExperience, 0) / employees.length : 0
+        employees.length > 0 ? employees.reduce((sum, emp) => sum + (emp.yearsExperience ?? 0), 0) / employees.length : 0
 
       // Calculate a performance score based on skill levels and experience
       const performanceScore =

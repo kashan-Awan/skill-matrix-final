@@ -1,99 +1,70 @@
 import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb';
-import { Employee } from '@/lib/models';
-import Admin from '@/lib/models/Admin';
-import Manager from '@/lib/models/Manager';
-import mongoose from 'mongoose';
-import { comparePassword } from '@/lib/bcrypt';
+import { getDb } from '@/lib/db';
 
+/** POST /api/auth/validate — verifies a stored session is still valid */
 export async function POST(req: NextRequest) {
   try {
-    await dbConnect();
-    const { userId, role, password } = await req.json();
+    const body = await req.json();
+    const { email, role, id } = body;
 
-    if (!userId || !role || !password) {
-      return NextResponse.json({
-        success: false,
-        message: 'User ID, role, and password are required'
-      }, { status: 400 });
+    if (!email) {
+      return NextResponse.json(
+        { success: false, message: 'Email is required.' },
+        { status: 400 }
+      );
     }
 
-    let user = null;
+    const db = await getDb();
+    const result = await db.request()
+      .input('email', String(email).toLowerCase())
+      .query(`
+        SELECT
+          u._id        AS id,
+          u.email,
+          u.role,
+          u.employeeId AS employee_id,
+          u.name,
+          u.departmentId AS department_id,
+          d.name AS department_name
+        FROM dawlance_user u
+        LEFT JOIN departments d ON u.departmentId = d.id AND d.is_deleted = 0
+        WHERE LOWER(u.email) = @email AND u.is_deleted = 0
+      `);
 
-    // Validate user exists based on role
-    switch (role) {
-      case 'admin':
-        user = await Admin.findOne({ 
-          _id: new mongoose.Types.ObjectId(userId)
-        });
-        break;
-
-      case 'manager':
-        user = await Manager.findOne({ 
-          _id: new mongoose.Types.ObjectId(userId), 
-          is_deleted: false 
-        }).populate('departmentId', 'name');
-        break;
-
-      case 'user':
-        user = await Employee.findOne({ 
-          _id: new mongoose.Types.ObjectId(userId), 
-          is_deleted: false 
-        }).populate('departmentId', 'name');
-        break;
-
-      default:
-        return NextResponse.json({
-          success: false,
-          message: 'Invalid role specified'
-        }, { status: 400 });
-    }
-
+    const user = result.recordset[0];
     if (!user) {
-      return NextResponse.json({
-        success: false,
-        message: 'User not found or has been deactivated'
-      }, { status: 404 });
+      return NextResponse.json(
+        { success: false, message: 'Session invalid — user not found.' },
+        { status: 401 }
+      );
     }
 
-    // Password validation
-    if (!user.password) {
-      return NextResponse.json({
-        success: false,
-        message: 'No password set for this user.'
-      }, { status: 403 });
+    // If role is supplied, confirm it still matches
+    if (role && user.role.toLowerCase() !== String(role).toLowerCase()) {
+      return NextResponse.json(
+        { success: false, message: 'Session invalid — role mismatch.' },
+        { status: 401 }
+      );
     }
-    const isValid = await comparePassword(password, user.password);
-    if (!isValid) {
-      return NextResponse.json({
-        success: false,
-        message: 'Invalid password.'
-      }, { status: 401 });
-    }
-
-    // Return validated user data
-    const userData = {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      employeeId: user.employeeId || user._id.toString(), // Fallback to _id for admin
-      role: role,
-      department: user.departmentId?.name || '',
-      isValid: true
-    };
 
     return NextResponse.json({
       success: true,
-      message: 'User session is valid',
-      user: userData
+      message: 'Session valid.',
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        employeeId: user.employee_id,
+        department: user.department_name,
+        departmentId: user.department_id,
+      },
     });
-
   } catch (error) {
-    console.error('Session validation error:', error);
-    return NextResponse.json({
-      success: false,
-      message: 'Failed to validate session',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    console.error('[validate] error:', error);
+    return NextResponse.json(
+      { success: false, message: 'Validation failed.' },
+      { status: 500 }
+    );
   }
 }

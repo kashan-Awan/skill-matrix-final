@@ -31,7 +31,8 @@ export function useDepartmentPerformance(year?: number): UseDepartmentPerformanc
         ...(calculate && { calculate: 'true' })
       });
 
-      const response = await fetch(`/api/department-performance?${params}`);
+      const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+      const response = await fetch(`${BACKEND}/dashboard/department-performance?${params}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

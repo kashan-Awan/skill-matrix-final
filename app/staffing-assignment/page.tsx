@@ -1,6 +1,7 @@
 // "use client";
 
 // import { useState, useEffect } from "react";
+
 // import { motion, AnimatePresence } from "framer-motion";
 // import {
 //   Building2,
@@ -1196,3 +1197,7 @@
 //     </div>
 //   );
 // }
+
+export default function StaffingAssignmentPage() {
+  return <div className="p-8 text-center text-muted-foreground">Staffing Assignment coming soon.</div>;
+}

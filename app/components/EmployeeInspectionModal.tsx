@@ -8,8 +8,7 @@ import { useTheme } from "./ThemeProvider"
 import Button from "./Button"
 import Chip from "./Chip"
 import SkillIndicator from "./SkillIndicator"
-import type { workHistory } from "../types"
-import {mockworkHistorys} from "../data/mockData"
+
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts"
 
 interface workHistory{
@@ -37,7 +36,6 @@ export default function workHistoryInspectionModal({ employee, workHistory, isOp
   const [loading, setLoading] = useState(false)
 
   // Log the received work history data
-  console.log("Modal received workHistory:", workHistory)
 
   // Early return after all hooks to follow Rules of Hooks
   if (!workHistory || !workHistory.data || !workHistory.data[0]) return null
@@ -91,7 +89,6 @@ This skill assessment can be used for:
     parsedSkills = {}
   }
 
-  console.log("Parsed skills:", parsedSkills)
 
   // Helper to map skill level to display label
   // const getDisplayLabel = (level: string) => {
@@ -130,6 +127,7 @@ This skill assessment can be used for:
   const calculateAverageSkillLevel = (skills: Record<string, string>) => {
     const scoreMap = { Low: 1, Medium: 2, High: 3, Expert: 4 }
     const scores = Object.values(skills).map((level) => scoreMap[level as keyof typeof scoreMap] || 0)
+    if (scores.length === 0) return 0
     const average = scores.reduce((sum, score) => sum + score, 0) / scores.length
     return Math.round(average * 10) / 10
   }
@@ -286,7 +284,7 @@ This skill assessment can be used for:
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 }}
                     >
-                      Manufacturing Specialist
+                      {employee?.position || "Employee"}
                     </motion.p>
                   </div>
                 </div>
@@ -329,9 +327,9 @@ This skill assessment can be used for:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                      { icon: Building2, label: "Department", value: "Manufacturing", color: "text-blue-600" },
-                      { icon: Calendar, label: "Active Since", value: "Jan 15, 2023", color: "text-green-600" },
-                      { icon: Target, label: "Performance", value: "Excellent", color: "text-purple-600" },
+                      { icon: Building2, label: "Department", value: employee?.department || "N/A", color: "text-blue-600" },
+                      { icon: Calendar, label: "Active Since", value: employee?.hireDate ? new Date(employee.hireDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : "N/A", color: "text-green-600" },
+                      { icon: Target, label: "Performance", value: employee?.performanceScore ? (employee.performanceScore >= 80 ? "Excellent" : employee.performanceScore >= 60 ? "Good" : "Average") : "N/A", color: "text-purple-600" },
                     ].map((info, index) => (
                       <motion.div
                         key={info.label}

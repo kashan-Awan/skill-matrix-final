@@ -130,7 +130,6 @@ export default function DepartmentOverview({ data }: DepartmentOverviewProps) {
   // Calculate performance if data exists but performance data is empty
   useEffect(() => {
     if (data.length > 0 && performanceData.length === 0 && !perfLoading) {
-      console.log("Calculating the Data for the department again!!");
       calculateAndRefetch();
     }
   }, [data, performanceData, perfLoading, calculateAndRefetch]);
@@ -267,8 +266,6 @@ export default function DepartmentOverview({ data }: DepartmentOverviewProps) {
     );
   }).length;
 
-  console.log(data);
-  console.log("Expert Employees Count:", expertEmployees);
 
   const femaleEmployees = data.filter(
     (e) =>
@@ -371,7 +368,6 @@ export default function DepartmentOverview({ data }: DepartmentOverviewProps) {
     ];
     return {
       name: dept,
-          <div className="bg-blue-600 p-6 rounded-xl shadow-lg">
       avgSkill: Math.round(avgSkillLevel * 25), // Convert to percentage
       color: colors[index % colors.length],
       abbr: getDepartmentAbbr(dept),

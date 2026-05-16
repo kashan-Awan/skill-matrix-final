@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Award, Star, Users } from "lucide-react"
-import type { ManufacturingEmployee } from "@/lib/types"
+import type { ManufacturingEmployee } from "../types"
 import { Button } from "@/components/ui/button"
 
 interface TopEmployeesListProps {
@@ -17,7 +17,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all")
   const [showAll, setShowAll] = useState(false)
 
-  const departments = [...new Set(data.map((employee) => employee.department))]
+  const departments = [...new Set(data.map((employee) => employee.department).filter((d): d is string => d !== undefined))]
 
   // Filter employees by department if selected
   const filteredEmployees =
@@ -36,7 +36,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
         if (skillDiff !== 0) return skillDiff
 
         // Then by years of experience
-        return b.yearsExperience - a.yearsExperience
+        return (b.yearsExperience ?? 0) - (a.yearsExperience ?? 0)
       })
       .slice(0, count)
   }
@@ -103,7 +103,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
         </Select>
       </CardHeader>
       <CardContent className="space-y-6">
-        {Object.entries(topEmployeesByDepartment).map(([department, employees]) => (
+        {(Object.entries(topEmployeesByDepartment) as [string, ManufacturingEmployee[]][]).map(([department, employees]) => (
           <div key={department} className="space-y-3">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <span className="h-3 w-3 rounded-full bg-blue-500"></span>
@@ -119,7 +119,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
                 >
                   <div className="relative">
                     <Avatar className={`h-10 w-10 ${employee.gender === "Female" ? "border-2 border-pink-400" : ""}`}>
-                      <AvatarFallback className={getSkillLevelColor(employee.skillLevel)}>
+                      <AvatarFallback className={getSkillLevelColor(employee.skillLevel ?? '')}>
                         {getInitials(employee.name)}
                       </AvatarFallback>
                     </Avatar>
@@ -132,7 +132,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <p className="font-medium text-sm truncate">{employee.name}</p>
-                      <Badge className={getSkillLevelColor(employee.skillLevel)}>{employee.skillLevel}</Badge>
+                      <Badge className={getSkillLevelColor(employee.skillLevel ?? '')}>{employee.skillLevel}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground truncate">{employee.title}</p>
                     <div className="flex items-center justify-between mt-1">
@@ -149,7 +149,7 @@ export default function TopEmployeesList({ data }: TopEmployeesListProps) {
             </div>
           </div>
         ))}
-        {!showAll && Object.values(topEmployeesByDepartment).some((employees) => employees.length > 3) && (
+        {!showAll && (Object.values(topEmployeesByDepartment) as ManufacturingEmployee[][]).some((employees) => employees.length > 3) && (
           <div className="flex justify-center mt-6">
             <Button variant="outline" onClick={() => setShowAll(true)} className="flex items-center gap-2">
               <Users className="h-4 w-4" />

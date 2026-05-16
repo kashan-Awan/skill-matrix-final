@@ -8,7 +8,6 @@ import TextField from "./TextField"
 import Button from "./Button"
 import Chip from "./Chip"
 import EmployeeHistoryModal from "./EmployeeHistoryModal"
-import { mockEmployeeHistory } from "../data/mockData"
 import type { Employee, EmployeeHistory } from "../types"
 
 interface EmployeeSearchPanelProps {
@@ -37,7 +36,7 @@ export default function EmployeeSearchPanel({
         const results = employees.filter(
           (emp) =>
             emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            emp.id.toLowerCase().includes(searchTerm.toLowerCase()),
+            (emp.employeeId ?? "").toLowerCase().includes(searchTerm.toLowerCase()),
         )
         setSearchResults(results)
         setShowResults(true)
@@ -64,11 +63,8 @@ export default function EmployeeSearchPanel({
     onEmployeeSelect?.(null)
   }
 
-  const handleViewHistory = (employee: Employee) => {
-    const history = mockEmployeeHistory.find((h) => h.employeeId === employee.id)
-    if (history) {
-      setSelectedEmployeeHistory(history)
-    }
+  const handleViewHistory = (_employee: Employee) => {
+    setSelectedEmployeeHistory(null)
   }
 
   const getSkillColor = (level: string) => {
@@ -161,11 +157,11 @@ export default function EmployeeSearchPanel({
                 <div className="py-2">
                   {searchResults.map((employee) => (
                     <motion.button
-                      key={employee.id}
+                      key={employee.employeeId ?? employee.id}
                       onClick={() => handleEmployeeSelect(employee)}
                       whileHover={{ backgroundColor: isDark ? "#374151" : "#f3f4f6" }}
                       className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${
-                        selectedEmployee?.id === employee.id
+                        (selectedEmployee?.employeeId ?? selectedEmployee?.id?.toString()) === (employee.employeeId ?? employee.id?.toString())
                           ? isDark
                             ? "bg-blue-600 text-white"
                             : "bg-blue-50 text-blue-600"
@@ -178,15 +174,15 @@ export default function EmployeeSearchPanel({
                         <span className="text-white font-semibold text-xs">
                           {employee.name
                             .split(" ")
-                            .map((n) => n[0])
+                            .map((n: string) => n[0])
                             .join("")}
                         </span>
                       </div>
                       <div className="flex-1">
                         <div className="font-medium">{employee.name}</div>
-                        <div className="text-xs opacity-75">ID: {employee.id}</div>
+                        <div className="text-xs opacity-75">ID: {employee.employeeId}</div>
                       </div>
-                      <div className="text-xs opacity-75">{Object.keys(employee.skills).length} skills</div>
+                      <div className="text-xs opacity-75">{Object.keys(employee.skills ?? {}).length} skills</div>
                     </motion.button>
                   ))}
                 </div>
@@ -235,7 +231,7 @@ export default function EmployeeSearchPanel({
                         {selectedEmployee.name}
                       </h4>
                       <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                        Employee ID: {selectedEmployee.id}
+                        Employee ID: {selectedEmployee.employeeId}
                       </p>
                     </div>
                   </div>
@@ -269,12 +265,12 @@ export default function EmployeeSearchPanel({
                   <div className="flex items-center gap-2 mb-3">
                     <Award className="h-4 w-4 text-purple-600" />
                     <span className={`text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                      Current Skills ({Object.keys(selectedEmployee.skills).length} total):
+                      Current Skills ({Object.keys(selectedEmployee.skills ?? {}).length} total):
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {Object.entries(selectedEmployee.skills).map(([skill, level]) => (
-                      <Chip key={skill} label={`${skill}: ${level}`} className={getSkillColor(level)} />
+                    {Object.entries(selectedEmployee.skills ?? {}).map(([skill, level]) => (
+                      <Chip key={skill} label={`${skill}: ${level as string}`} className={getSkillColor(level as string)} />
                     ))}
                   </div>
                 </div>

@@ -123,7 +123,7 @@ export default function EmployeeHistoryModal({ employee, isOpen, onClose }: Empl
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-green-600" />
                         <span className={`font-medium ${isDark ? "text-white" : "text-gray-900"}`}>
-                          {formatDate(employee.currentStartDate)}
+                          {formatDate(employee.currentStartDate ?? '')}
                         </span>
                       </div>
                     </div>
@@ -134,8 +134,8 @@ export default function EmployeeHistoryModal({ employee, isOpen, onClose }: Empl
                       Current Skills
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {Object.entries(employee.currentSkills).map(([skill, level]) => (
-                        <Chip key={skill} label={`${skill}: ${level}`} className={getSkillColor(level)} />
+                      {Object.entries(employee.currentSkills ?? {}).map(([skill, level]) => (
+                        <Chip key={skill} label={`${skill}: ${level as string}`} className={getSkillColor(level as string)} />
                       ))}
                     </div>
                   </div>
@@ -153,7 +153,7 @@ export default function EmployeeHistoryModal({ employee, isOpen, onClose }: Empl
                   </div>
 
                   <div className="space-y-3">
-                    {employee.departmentHistory.map((dept, index) => (
+                    {employee.departmentHistory.map((dept: any, index: number) => (
                       <motion.div
                         key={index}
                         initial={{ opacity: 0, x: -20 }}
@@ -195,7 +195,7 @@ export default function EmployeeHistoryModal({ employee, isOpen, onClose }: Empl
                   </div>
 
                   <div className="space-y-4">
-                    {employee.skillHistory.map((skillRecord, index) => (
+                    {employee.skillHistory.map((skillRecord: any, index: number) => (
                       <motion.div
                         key={index}
                         initial={{ opacity: 0, x: -20 }}
@@ -224,7 +224,7 @@ export default function EmployeeHistoryModal({ employee, isOpen, onClose }: Empl
                               Skill Progression:
                             </p>
                             <div className="flex flex-wrap gap-1">
-                              {skillRecord.levelProgression.map((level, levelIndex) => (
+                              {skillRecord.levelProgression.map((level: any, levelIndex: number) => (
                                 <span
                                   key={levelIndex}
                                   className={`text-xs px-2 py-1 rounded ${

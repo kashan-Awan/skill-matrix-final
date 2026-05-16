@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { departmentsService } from '@/services/departments.service';
 
 interface Department {
-  _id: string;
+  id: string;
   name: string;
   area: string;
   description?: string;
@@ -28,11 +29,10 @@ export const useDepartments = (): UseDepartmentsReturn => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch('/api/departments');
-      const result = await response.json();
+      const result = await departmentsService.getAll();
       
       if (result.success) {
-        setDepartments(result.data);
+        setDepartments((result.data || []) as any);
       } else {
         setError(result.error || 'Failed to fetch departments');
       }

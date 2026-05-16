@@ -78,7 +78,7 @@ useEffect(() => {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3, duration: 0.7 }}
               >
-                <Image src="/images/logo.png" alt="Skills Matrix" width={100} height={100} />
+                <Image src="/images/dawlance-logo.png" alt="Skills Matrix" width={100} height={100} />
               </motion.div>
             </motion.div>
 

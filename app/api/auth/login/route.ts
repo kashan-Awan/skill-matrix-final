@@ -1,101 +1,81 @@
 import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb';
-import { Employee } from '@/lib/models';
-import Admin from '@/lib/models/Admin';
-import Manager from '@/lib/models/Manager';
-import mongoose from 'mongoose';
+import { getDb } from '@/lib/db';
+import bcrypt from 'bcryptjs';
 
 export async function POST(req: NextRequest) {
   try {
-    await dbConnect();
-    const { email, password, role } = await req.json();
+    const body = await req.json();
+    const { email, password, role } = body;
 
-    if (!email || !role) {
-      return NextResponse.json({
-        success: false,
-        message: 'Email and role are required'
-      }, { status: 400 });
+    if (!email || !password || !role) {
+      return NextResponse.json(
+        { success: false, message: 'Email, password and role are required.' },
+        { status: 400 }
+      );
     }
 
-    let user = null;
-    let userName = '';
-    let userEmployeeId = '';
+    const db = await getDb();
 
-    // Based on role, check different collections
-    switch (role) {
-      case 'admin':
-        user = await Admin.findOne({ 
-          email: email.toLowerCase()
-        });
-        if (user) {
-          userName = user.name;
-          userEmployeeId = user._id.toString(); // Use _id as employeeId for admin
-        }
-        break;
+    // Map frontend role 'user' to stored role 'employee'
+    const dbRole = role.toLowerCase() === 'user' ? 'employee' : role.toLowerCase();
 
-      case 'manager':
-        user = await Manager.findOne({ 
-          email: email.toLowerCase(), 
-          is_deleted: false 
-        }).populate('departmentId', 'name');
-        if (user) {
-          userName = user.name;
-          userEmployeeId = user.employeeId;
-        }
-        break;
+    // Fetch user from dawlance_user, join departments to resolve department name
+    const result = await db.request()
+      .input('email', email.trim().toLowerCase())
+      .input('role', dbRole.toUpperCase())
+      .query(`
+        SELECT
+          u._id        AS id,
+          u.email,
+          u.password,
+          u.role,
+          u.employeeId AS employee_id,
+          u.name,
+          u.departmentId AS department_id,
+          d.name AS department_name
+        FROM dawlance_user u
+        LEFT JOIN departments d ON u.departmentId = d.id AND d.is_deleted = 0
+        WHERE u.email = @email AND UPPER(u.role) = @role AND u.is_deleted = 0
+      `);
 
-      case 'user':
-        // For users, we'll look in the Employee collection
-        user = await Employee.findOne({ 
-          email: email.toLowerCase(), 
-          is_deleted: false 
-        }).populate('departmentId', 'name');
-        if (user) {
-          userName = user.name;
-          userEmployeeId = user.employeeId;
-        }
-        break;
-
-      default:
-        return NextResponse.json({
-          success: false,
-          message: 'Invalid role specified'
-        }, { status: 400 });
-    }
+    const user = result.recordset[0];
 
     if (!user) {
-      return NextResponse.json({
-        success: false,
-        message: 'Invalid credentials or user not found'
-      }, { status: 401 });
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password.' },
+        { status: 401 }
+      );
     }
 
-    // For now, we'll skip password validation since the models don't have password fields
-    // In a real application, you would validate the password here
-    
-    // Return user session data
-    const sessionData = {
-      id: user._id,
-      name: userName,
-      email: user.email,
-      employeeId: userEmployeeId,
-      role: role,
-      department: user.departmentId?.name || '',
-      loginTime: new Date().toISOString()
-    };
+    // Verify password
+    const passwordMatch = await bcrypt.compare(password, user.password);
+    if (!passwordMatch) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password.' },
+        { status: 401 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'Login successful',
-      user: sessionData
-    });
+      message: 'Login successful.',
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        employeeId: user.employee_id,
+        role: user.role,
+        department: user.department_name,
+        departmentId: user.department_id,
+        loginTime: new Date().toISOString(),
+      }
+    }, { status: 200 });
 
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json({
-      success: false,
-      message: 'Internal server error',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: 'Login failed. Please try again.' },
+      { status: 500 }
+    );
   }
 }

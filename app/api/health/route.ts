@@ -1,34 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb';
-import { Employee, Department } from '@/lib/models';
+import { NextResponse } from 'next/server';
+import { getDb } from '@/lib/db';
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    await dbConnect();
-    
-    // Test basic database operations
-    const employeeCount = await Employee.countDocuments({ is_deleted: false });
-    const departmentCount = await Department.countDocuments({ is_deleted: false });
-    
-    return NextResponse.json({
-      success: true,
-      status: 'connected',
-      message: 'Database connection is healthy',
-      data: {
-        employeeCount,
-        departmentCount,
-        timestamp: new Date().toISOString()
-      }
-    });
-
+    const db = await getDb();
+    await db.request().query('SELECT 1 AS ping');
+    return NextResponse.json({ success: true, status: 'ok', message: 'Database connected' });
   } catch (error) {
-    console.error('Database health check failed:', error);
-    
-    return NextResponse.json({
-      success: false,
-      status: 'error',
-      message: 'Database connection failed',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    console.error('[health] DB error:', error);
+    return NextResponse.json(
+      { success: false, status: 'error', message: 'Database connection failed' },
+      { status: 503 }
+    );
   }
 }

@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
+import { skillsService } from '@/services/skills.service';
 
 interface Skill {
-  _id: string;
+  id: string;
   name: string;
   category: string;
-  isMachineRelated?: boolean;
-  isCritical?: boolean;
-  femaleEligible?: boolean;
-  department?: string;
+  is_machine_related?: boolean;
+  is_critical?: boolean;
+  female_eligible?: boolean;
+  department_id?: string;
   departmentId?: string;
   createdAt: string;
   updatedAt: string;
@@ -31,11 +32,10 @@ export function useSkills(): UseSkillsReturn {
       setLoading(true);
       setError(null);
       
-      const response = await fetch('/api/skills');
-      const data = await response.json();
+      const data = await skillsService.getAll();
       
       if (data.success) {
-        setSkills(data.data || []);
+        setSkills((data.data || []) as any);
       } else {
         throw new Error(data.error || 'Failed to fetch skills');
       }
@@ -49,7 +49,7 @@ export function useSkills(): UseSkillsReturn {
   };
 
   const getSkillsByDepartment = (departmentId: string): Skill[] => {
-    return skills.filter(skill => skill.departmentId === departmentId);
+    return skills.filter(skill => (skill.department_id ?? skill.departmentId) === departmentId);
   };
 
   useEffect(() => {

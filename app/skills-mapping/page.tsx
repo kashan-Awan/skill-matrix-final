@@ -75,15 +75,15 @@ export default function SkillsMapping() {
                                      ((matrix as any).skills ? (matrix as any).skills.length : 0);
                     
                     // Find department name
-                    const departmentName = departments.find(d => d._id === matrix.departmentId)?.name || 
+                    const departmentName = departments.find(d => d.id === (matrix as any).department_id || d.id === matrix.departmentId)?.name || 
                                          (matrix as any).department || 
                                          'Unknown Department';
 
                     return (
                       <div
-                        key={matrix._id}
+                        key={matrix.id || matrix._id}
                         className="bg-white rounded-xl p-6 border-2 border-gray-200 hover:border-orange-300 hover:shadow-lg transition-all duration-300 cursor-pointer group"
-                        onClick={() => window.open(`/skills_matrix_maker?matrixId=${matrix._id}`, '_blank')}
+                        onClick={() => window.open(`/skills_matrix_maker?matrixId=${matrix.id || matrix._id}`, '_blank')}
                       >
                         <div className="flex items-start justify-between mb-4">
                           <h3 className="font-bold text-gray-800 text-lg group-hover:text-orange-600 transition-colors">

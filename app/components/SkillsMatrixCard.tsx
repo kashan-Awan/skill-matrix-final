@@ -7,7 +7,22 @@ import {
   Eye,
   Edit3
 } from 'lucide-react';
-import { SkillsMatrix } from '../data/skillMatrices';
+export interface SkillsMatrix {
+  id: string;
+  name: string;
+  description?: string;
+  departmentId?: string;
+  department?: string;
+  skills?: string[];
+  employees?: { name: string; displayId: string; skills: Record<string, string> }[];
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  lastModified?: string;
+  isActive?: boolean;
+  matrixData?: any;
+  color?: string;
+}
 
 interface SkillsMatrixCardProps {
   matrix: SkillsMatrix;
@@ -20,18 +35,6 @@ const SkillsMatrixCard: React.FC<SkillsMatrixCardProps> = ({
   onClick,
   isSelected = false,
 }) => {
-  console.log('Received Matrix:', {
-    id: matrix.id,
-    name: matrix.name,
-    description: matrix.description,
-    department: matrix.department,
-    matrixData: matrix.matrixData,
-    createdAt: matrix.createdAt,
-    createdBy: matrix.createdBy,
-    updatedAt: matrix.updatedAt,
-    isActive: matrix.isActive,
-    color: matrix.color,
-  });
 
   return (
     <div

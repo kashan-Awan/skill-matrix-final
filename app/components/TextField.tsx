@@ -52,7 +52,7 @@ const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               ${icon ? "pr-12" : ""}
               ${className}
             `}
-            {...props}
+            {...(props as any)}
           />
           {icon && (
             <div

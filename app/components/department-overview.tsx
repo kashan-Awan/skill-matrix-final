@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ResponsiveContainer, PieChart, Pie, Cell, Legend, Tooltip as RechartsTooltip } from "recharts"
-import type { Employee } from "@/lib/types"
+import type { Employee } from "../types"
 
 interface DepartmentOverviewProps {
   data: Employee[]

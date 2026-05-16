@@ -95,7 +95,8 @@ export const useEmployeeHistory = (options: UseEmployeeHistoryOptions = {}) => {
         params.append('limit', finalOptions.limit.toString());
       }
 
-      const response = await fetch(`/api/employee-history?${params.toString()}`);
+      const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+      const response = await fetch(`${BACKEND}/work-history?${params.toString()}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

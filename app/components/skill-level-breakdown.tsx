@@ -74,10 +74,6 @@ export default function SkillLevelBreakdown({
     };
   });
 
-  // Add debugging
-  console.log("SkillLevelBreakdown - Valid Data Count:", validData.length);
-  console.log("SkillLevelBreakdown - Departments:", departments);
-  console.log("SkillLevelBreakdown - Chart Data:", skillBreakdownData);
 
   // Return early if no valid data
   if (!validData.length || !departments.length) {

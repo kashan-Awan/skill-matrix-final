@@ -26,11 +26,9 @@ export default function FridgeManufacturingDashboard() {
   const [selectedFactory, setSelectedFactory] = useState<string>("all")
 
   // Debug log when filters change
-  console.log("Current filters:", { selectedDepartment, selectedSkillLevel, selectedGender, selectedFactory })
 
   // Also create a handler function to test
   const handleDepartmentChange = (value: string) => {
-    console.log("Department filter changing from", selectedDepartment, "to", value)
     setSelectedDepartment(value)
   }
 
@@ -46,7 +44,6 @@ export default function FridgeManufacturingDashboard() {
 
   // Get unique departments from actual employee data
   const departments = [...new Set(employees.map(emp => emp.department).filter(Boolean))].sort();
-  console.log("Available departments for filter:", departments)
   
   // Get unique factories from actual employee data
   const factories = [...new Set(employees.map(emp => emp.factory).filter(Boolean))].sort();
@@ -74,16 +71,6 @@ export default function FridgeManufacturingDashboard() {
     }
     if (selectedGender !== "all" && employee.gender !== selectedGender) return false
     return true
-  })
-
-  console.log("Filtered Data:", filteredData)
-  console.log("Filtered Data Length:", filteredData.length)
-  console.log("Sample departments:", filteredData.slice(0, 5).map(emp => emp.department))
-  console.log("Sample employee structure:", {
-    department: employees[0]?.department,
-    skillLevel: employees[0]?.skillLevel,
-    gender: employees[0]?.gender,
-    name: employees[0]?.name
   })
   
   const clearFilters = () => {
@@ -315,11 +302,11 @@ export default function FridgeManufacturingDashboard() {
               title="Gender Diversity Deep Dive"
               description="Gender distribution across departments and skill levels"
             >
-              <GenderDiversityOverview data={filteredData} />
+              <GenderDiversityOverview data={filteredData as any} />
             </FullscreenChart>
           </CardHeader>
           <CardContent>
-            <GenderDiversityOverview data={filteredData} />
+            <GenderDiversityOverview data={filteredData as any} />
           </CardContent>
         </Card>
       </div>
@@ -341,27 +328,27 @@ export default function FridgeManufacturingDashboard() {
             title="Skills Comparison Matrix"
             description="Skill density and distribution across departments - hover for detailed insights"
           >
-            <EnhancedSkillComparisonMatrix data={filteredData} />
+            <EnhancedSkillComparisonMatrix data={filteredData as any} />
           </FullscreenChart>
         </CardHeader>
         <CardContent>
-          <EnhancedSkillComparisonMatrix data={filteredData} />
+          <EnhancedSkillComparisonMatrix data={filteredData as any} />
         </CardContent>
       </Card>
       {/* Top Employees List */}
       <div className="relative">
         <div className="absolute top-4 right-4 z-10">
           <FullscreenChart title="Top Performing Employees" description="Ranked by skill level and years of experience">
-            <TopEmployeesList data={filteredData} />
+            <TopEmployeesList data={filteredData as any} />
           </FullscreenChart>
         </div>
-        <TopEmployeesList data={filteredData} />
+        <TopEmployeesList data={filteredData as any} />
       </div>
 
      
 
       {/* AI Chatbot */}
-      <AIChatbot data={filteredData} />
+      <AIChatbot data={filteredData as any} />
       </div>
     </div>
   )

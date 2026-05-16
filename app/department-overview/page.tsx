@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Building2, Users, TrendingUp, Award, Star, Target } from "lucide-react";
+import { Building2, Users, TrendingUp, Award, Star, Target, Trophy } from "lucide-react";
 import { useEmployees } from "../../hooks/useEmployees";
 import DatabaseLoading from "../components/DatabaseLoading";
 import DatabaseError from "../components/DatabaseError";
@@ -22,7 +22,7 @@ export default function DepartmentOverviewPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
 
   if (loading) {
-    return <DatabaseLoading message="Loading department data from MongoDB..." />;
+    return <DatabaseLoading message="Loading department data from SQL database..." />;
   }
 
   if (error) {

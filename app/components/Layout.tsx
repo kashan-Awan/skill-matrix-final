@@ -26,7 +26,7 @@ export default function Layout({ children }: LayoutProps) {
   const navigation = [
     { name: "Employees", href: "/employees", icon: Users },
     { name: "Skills Mapping", href: "/skills-mapping", icon: Map },
-    { name: "Add a New Skills Matrix", href: "/skills_matrix_maker", icon: BarChart3 },
+     { name: "Skill Matrix", href: "/skills_matrix_maker", icon: BarChart3 },
   ]
 
   const handleLogout = () => {
@@ -57,7 +57,7 @@ export default function Layout({ children }: LayoutProps) {
           } border-b sticky top-0 z-40`}
         >
           <div className="w-full px-4 sm:px-6 lg:px-8">
-            <div className="relative flex items-center justify-between h-20">
+            <div className="relative grid grid-cols-[auto_1fr_auto] items-center gap-4 h-20">
               {/* Left: Logo and Title */}
               <Link href="/landing" className="flex items-center cursor-pointer">
                 <div className="flex items-center hover:scale-105 transition-transform">
@@ -81,7 +81,7 @@ export default function Layout({ children }: LayoutProps) {
               </Link>
 
               {/* Center: Navigation */}
-              <div className="hidden sm:flex space-x-4 absolute left-1/2 transform -translate-x-1/2">
+               <div className="hidden sm:flex items-center justify-center gap-6 px-4 min-w-0">
                 {navigation.map((item) => {
                   const Icon = item.icon
                   const isActive = pathname === item.href
@@ -105,7 +105,7 @@ export default function Layout({ children }: LayoutProps) {
               </div>
 
               {/* Right: User Info + Theme + Logout */}
-              <div className="hidden sm:flex items-center space-x-3">
+               <div className="hidden sm:flex items-center space-x-4 ml-4">
                 {userSession && (
                   <div className={`flex items-center space-x-2 mr-2 px-4 py-2 rounded-xl transition-all duration-300 hover:shadow-lg ${
                     isDark 
@@ -115,20 +115,23 @@ export default function Layout({ children }: LayoutProps) {
                     <div className={`flex items-center space-x-2 px-3 py-1 rounded-full border text-xs font-medium ${getRoleColor(userSession.role, isDark)}`}>
                       <span className="capitalize">{userSession.role}</span>
                     </div>
-                    <span className={`text-sm font-medium transition-all duration-300 hover:text-lg hover:font-semibold cursor-default ${
-                      isDark ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-gray-900'
-                    }`}>
-                      {userSession.name || userSession.email || 'Unknown User'}
-                    </span>
-                    {userSession.department && (
-            
-                      <span className={`text-xs transition-colors duration-300 ${
-                        isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-600'
+                    <div className="flex items-center gap-3">
+                      <span className={`text-sm font-medium leading-5 transition-colors duration-300 cursor-default ${
+                        isDark ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-gray-900'
                       }`}>
-                        • {userSession.department}
+                        {userSession.name || userSession.email || 'Unknown User'}
                       </span>
-                    )
-                    }
+                      {userSession.department && (
+                        <>
+                          <span className={isDark ? 'text-gray-500' : 'text-gray-400'}>|</span>
+                          <span className={`text-xs transition-colors duration-300 ${
+                            isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-600'
+                          }`}>
+                            {userSession.department}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 )}
                 
@@ -223,14 +226,14 @@ export default function Layout({ children }: LayoutProps) {
                         }`}>
                           <span className="capitalize">{userSession.role}</span>
                         </div>
-                        <div className="ml-2">
-                          <span className={`text-sm font-medium transition-all duration-300 hover:text-lg hover:font-semibold cursor-default block ${
+                        <div className="ml-3">
+                          <span className={`text-sm font-medium leading-5 transition-colors duration-300 cursor-default block ${
                             isDark ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-gray-900'
                           }`}>
                             {userSession.name || userSession.email}
                           </span>
                           {userSession.department && (
-                            <div className={`text-xs transition-colors duration-300 ${
+                            <div className={`mt-0.5 text-xs transition-colors duration-300 ${
                               isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-600'
                             }`}>
                               {userSession.department}

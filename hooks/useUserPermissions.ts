@@ -5,7 +5,7 @@ interface UserSession {
   name: string;
   email: string;
   employeeId: string;
-  role: 'admin' | 'manager' | 'user';
+  role: 'admin' | 'manager' | 'user' | 'employee';
   department?: string;
   loginTime: string;
 }
@@ -76,29 +76,33 @@ export const useUserPermissions = () => {
     initializeSession();
   }, []);
 
+  const isManager = userSession?.role?.toLowerCase() === 'manager';
+  const isAdmin = userSession?.role?.toLowerCase() === 'admin';
+
   const permissions = {
-    // Manager permissions - can add but not edit/delete skills and employees
-    canAddEmployee: userSession?.role === 'manager' || userSession?.role === 'admin',
-    canEditEmployee: userSession?.role === 'admin', // Only admin can edit employees
-    canDeleteEmployee: userSession?.role === 'admin', // Only admin can delete employees
-    
-    canAddSkill: userSession?.role === 'manager' || userSession?.role === 'admin',
-    canEditSkill: userSession?.role === 'admin', // Only admin can edit skills
-    canDeleteSkill: userSession?.role === 'admin', // Only admin can delete skills
-    
-    // Skills matrix permissions
-    canCreateSkillsMatrix: userSession?.role === 'manager' || userSession?.role === 'admin',
-    canEditSkillsMatrix: userSession?.role === 'manager' || userSession?.role === 'admin',
-    canDeleteSkillsMatrix: userSession?.role === 'admin',
-    
-    // Skill level editing - managers can edit skill levels in matrix
-    canEditSkillLevels: userSession?.role === 'manager' || userSession?.role === 'admin',
-    
-    // Admin permissions
-    canResetPassword: userSession?.role === 'admin',
-    canManageUsers: userSession?.role === 'admin',
-    
-    // View permissions (all users can view)
+    // Employee permissions — Manager + Admin
+    canAddEmployee: isManager || isAdmin,
+    canEditEmployee: isManager || isAdmin,
+    canDeleteEmployee: isManager || isAdmin,
+
+    // Skill permissions — Manager + Admin
+    canAddSkill: isManager || isAdmin,
+    canEditSkill: isManager || isAdmin,
+    canDeleteSkill: isManager || isAdmin,
+
+    // Skills matrix permissions — Manager + Admin
+    canCreateSkillsMatrix: isManager || isAdmin,
+    canEditSkillsMatrix: isManager || isAdmin,
+    canDeleteSkillsMatrix: isManager || isAdmin,
+
+    // Skill level editing — Manager + Admin
+    canEditSkillLevels: isManager || isAdmin,
+
+    // Admin-only permissions
+    canResetPassword: isAdmin,
+    canManageUsers: isAdmin,
+
+    // View permissions — all roles (User, Manager, Admin)
     canViewDashboard: true,
     canViewEmployees: true,
     canViewSkillsMatrix: true,

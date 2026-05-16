@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { employeesService } from '@/services/employees.service';
 
 interface Employee {
   id: string;
@@ -42,12 +43,11 @@ export const useEmployees = (): UseEmployeesReturn => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch('/api/employees');
-      const result = await response.json();
+      const result = await employeesService.getAll();
       
       if (result.success) {
         // Transform the database data to match the expected format for the charts
-        const transformedEmployees = result.data.map((emp: any) => {
+        const transformedEmployees = (result.data ?? []).map((emp: any) => {
           const yearsExp = emp.yearsExperience || null;
           const skillCount = emp.skills ? Object.keys(emp.skills).length : 0; // Count keys in skills object
           

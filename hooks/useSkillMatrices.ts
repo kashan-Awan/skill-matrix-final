@@ -1,27 +1,30 @@
 "use client"
 
 import { useState, useEffect } from 'react';
+import { skillMatrixService } from '@/services/skill-matrix.service';
 
 interface SkillMatrix {
-  _id: string;
+  id: string;
   name: string;
-  employeeId: string; 
+  employeeId: string;
   description: string;
-  department?: string; // Department name from populated field
-  departmentId: string; // MongoDB ObjectId
+  department?: string;
+  departmentName?: string;
+  departmentId: string;
   matrixData: {
     employees: any[];
     skills: string[];
     skillLevels: { [key: string]: string };
     employeeCount: number;
     skillCount: number;
+    skillProperties?: any[];
   };
   version: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  employeeCount?: number; // Legacy field for backward compatibility
-  skillCount?: number; // Legacy field for backward compatibility
+  employeeCount?: number;
+  skillCount?: number;
 }
 
 interface UseSkillMatricesReturn {
@@ -45,15 +48,27 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
       setLoading(true);
       setError(null);
       
-      const url = departmentId && departmentId !== 'all' 
-        ? `/api/skill-matrices?departmentId=${departmentId}`
-        : '/api/skill-matrices';
-      
-      const response = await fetch(url);
-      const result = await response.json();
+      const result = departmentId && departmentId !== 'all'
+        ? await skillMatrixService.getByDepartment(departmentId)
+        : await skillMatrixService.getAll();
       // console.log("Fetched skill matrices:", result);
       if (result.success) {
-        setMatrices(result.data);
+        // Transform snake_case API response to camelCase for UI consistency
+        const transformed = (result.data ?? []).map((m: any) => ({
+          ...m,
+          id: m._id ?? m.id,
+          departmentId: m.department_id ?? m.departmentId,
+          departmentName: m.departmentName,
+          department: m.departmentName,
+          employeeId: m.employee_id ?? m.employeeId,
+          matrixData: typeof m.matrix_data === 'string'
+            ? JSON.parse(m.matrix_data)
+            : (m.matrix_data ?? m.matrixData ?? {}),
+          isActive: m.is_active ?? m.isActive,
+          createdAt: m.created_at ?? m.createdAt,
+          updatedAt: m.updated_at ?? m.updatedAt,
+        }));
+        setMatrices(transformed);
       } else {
         setError(result.message || 'Failed to fetch skill matrices');
       }
@@ -67,16 +82,19 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
 
   const saveMatrix = async (matrixData: any): Promise<any> => {
     try {
-      const response = await fetch('/api/skill-matrices', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(matrixData),
-      });
+      // Send camelCase keys that the backend controller expects
+      const payload = {
+        name: matrixData.name,
+        departmentId: matrixData.departmentId ?? matrixData.department_id,
+        employeeId: matrixData.employeeId ?? matrixData.employee_id,
+        description: matrixData.description,
+        matrixData: matrixData.matrixData ?? matrixData.matrix_data,
+        version: matrixData.version || '1.0',
+        createdBy: matrixData.employeeId ?? matrixData.employee_id,
+      };
 
-      const result = await response.json();
-      
+      const result = await skillMatrixService.create(payload);
+
       if (result.success) {
         await fetchMatrices(); // Refresh the list
         return {
@@ -84,10 +102,11 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
           data: result.data
         };
       } else {
-        setError(result.message || 'Failed to save skill matrix');
+        const errMsg = result.error || result.message || 'Failed to save skill matrix';
+        setError(errMsg);
         return {
           success: false,
-          error: result.message
+          error: errMsg
         };
       }
     } catch (err) {
@@ -102,21 +121,21 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
 
   const updateMatrix = async (id: string, matrixData: any): Promise<{ success: boolean; data?: any }> => {
     try {
-      const response = await fetch('/api/skill-matrices', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ id, ...matrixData }),
-      });
+      // Transform camelCase to snake_case for API
+      const payload: any = { id };
+      if (matrixData.name !== undefined) payload.name = matrixData.name;
+      if (matrixData.description !== undefined) payload.description = matrixData.description;
+      if (matrixData.version !== undefined) payload.version = matrixData.version;
+      payload.matrixData = matrixData.matrixData ?? matrixData.matrix_data;
+      payload.isActive = matrixData.isActive ?? matrixData.is_active ?? true;
 
-      const result = await response.json();
-      
+      const result = await skillMatrixService.update(id, payload);
+
       if (result.success) {
         await fetchMatrices(); // Refresh the list
         return { success: true, data: result.data };
       } else {
-        setError(result.message || 'Failed to update skill matrix');
+        setError(result.error || 'Failed to update skill matrix');
         return { success: false };
       }
     } catch (err) {
@@ -128,17 +147,13 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
 
   const deleteMatrix = async (id: string): Promise<boolean> => {
     try {
-      const response = await fetch(`/api/skill-matrices?id=${id}`, {
-        method: 'DELETE',
-      });
+      const result = await skillMatrixService.delete(id);
 
-      const result = await response.json();
-      
       if (result.success) {
         await fetchMatrices(); // Refresh the list
         return true;
       } else {
-        setError(result.message || 'Failed to delete skill matrix');
+        setError(result.error || 'Failed to delete skill matrix');
         return false;
       }
     } catch (err) {
@@ -150,13 +165,12 @@ export const useSkillMatrices = (departmentId?: string): UseSkillMatricesReturn 
 
   const getMatrixById = async (id: string): Promise<SkillMatrix | null> => {
     try {
-      const response = await fetch(`/api/skill-matrices?matrixId=${id}`);
-      const result = await response.json();
-      
+      const result = await skillMatrixService.getById(id);
+
       if (result.success) {
-        return result.data;
+        return result.data as unknown as SkillMatrix;
       } else {
-        setError(result.message || 'Failed to fetch skill matrix');
+        setError(result.error || 'Failed to fetch skill matrix');
         return null;
       }
     } catch (err) {

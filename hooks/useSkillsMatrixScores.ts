@@ -42,9 +42,10 @@ export function useSkillsMatrixScores(departmentId?: string) {
     setError(null);
     
     try {
+      const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
       const url = departmentId 
-        ? `/api/department-machine-scores?departmentId=${departmentId}`
-        : '/api/department-machine-scores';
+        ? `${BACKEND}/dashboard/machine-scores?departmentId=${departmentId}`
+        : `${BACKEND}/dashboard/machine-scores`;
       
       const response = await fetch(url);
       const result = await response.json();

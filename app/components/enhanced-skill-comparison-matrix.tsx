@@ -55,15 +55,12 @@ export default function EnhancedSkillComparisonMatrix({ data }: EnhancedSkillCom
 
   // Calculate skills grouped by department for machines/skills view
   const calculateSkillsByDepartment = () => {
-    console.log("Calculating skills breakdown grouped by department");
     
     // Filter data by selected department
     const filteredData = selectedDepartment === "all" 
       ? data.filter(emp => emp.department && emp.skills) 
       : data.filter(emp => emp.department === selectedDepartment && emp.skills);
     
-    console.log("Filtered employees for skills view:", filteredData.length);
-    console.log("Sample employee skills:", filteredData[0]?.skills);
 
     const departmentSkillsMap = new Map();
     
@@ -159,9 +156,7 @@ export default function EnhancedSkillComparisonMatrix({ data }: EnhancedSkillCom
     // Sort departments by total skills count
     departmentSkillsArray.sort((a, b) => b.totalSkills - a.totalSkills);
     
-    console.log("Skills by department calculated:", departmentSkillsArray.length, "departments with skills");
     if (departmentSkillsArray.length > 0) {
-      console.log("Sample department skills:", departmentSkillsArray[0]);
     }
     
     return departmentSkillsArray;
@@ -169,15 +164,12 @@ export default function EnhancedSkillComparisonMatrix({ data }: EnhancedSkillCom
 
   // Calculate department data from employee data directly (as fallback/alternative)
   const calculateDepartmentDataFromEmployees = () => {
-    console.log("Sample employee data:", data[0])
-    console.log("Selected department for filtering:", selectedDepartment)
     
     // Filter data by selected department using department name
     const filteredData = selectedDepartment === "all" 
       ? data.filter(emp => emp.department) // Only include employees with department
       : data.filter(emp => emp.department === selectedDepartment);
     
-    console.log("Filtered employee count:", filteredData.length)
 
     const departmentGroups = departments.map(dept => {
       const deptEmployees = filteredData.filter(emp => emp.department === dept);

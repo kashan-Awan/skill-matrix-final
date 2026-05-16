@@ -28,8 +28,8 @@ export default function DatabaseError({ error, onRetry }: DatabaseErrorProps) {
           <div className="space-y-4">
             <h4 className="font-semibold text-red-800">Troubleshooting Steps:</h4>
             <ol className="list-decimal list-inside space-y-2 text-sm text-red-700">
-              <li>Make sure MongoDB is running on your system</li>
-              <li>Check if MongoDB is accessible at <code className="bg-red-100 px-1 rounded">mongodb://localhost:27017</code></li>
+              <li>Make sure your SQL database server is running</li>
+              <li>Check if your SQL database is accessible at the configured host/port</li>
               <li>Verify the database connection string in your <code className="bg-red-100 px-1 rounded">.env.local</code> file</li>
               <li>Try seeding the database first by visiting <code className="bg-red-100 px-1 rounded">/database-test</code></li>
             </ol>
@@ -56,7 +56,7 @@ export default function DatabaseError({ error, onRetry }: DatabaseErrorProps) {
             <h4 className="font-semibold text-blue-800 mb-2">Quick Start:</h4>
             <p className="text-sm text-blue-700">
               If this is your first time, visit the <a href="/database-test" className="underline font-medium">Database Test page</a> to 
-              seed your MongoDB database with sample fridge manufacturing data.
+              seed your SQL database with sample fridge manufacturing data.
             </p>
           </div>
         </CardContent>

@@ -33,6 +33,8 @@ import { Separator } from "@/components/ui/separator";
 import Table from "../components/Table";
 import type { Department, Employee } from "../types";
 import EmployeeInspectionModal from "../components/EmployeeInspectionModal";
+import { employeesService } from "@/services/employees.service";
+import { departmentsService } from "@/services/departments.service";
 
 import useUserPermissions from "../../hooks/useUserPermissions";
 
@@ -82,37 +84,35 @@ export default function EmployeesPage() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [empRes, deptRes] = await Promise.all([
-          fetch("/api/employees"),
-          fetch("/api/departments"),
+        const [empResult, deptResult] = await Promise.all([
+          employeesService.getAll(),
+          departmentsService.getAll(),
         ]);
 
-        const empData = await empRes.json();
-        const deptData = await deptRes.json();
+        const empData = empResult;
+        const deptData = deptResult;
 
         if (deptData.success) {
-          setDepartments(deptData.data);
+          setDepartments((deptData.data ?? []) as any);
 
           // Now map employees with department names using the fetched departments
-          const employees = empData.data.map((emp: any) => ({
+          const employees = (empData.data ?? []).map((emp: any) => ({
             ...emp,
             // The API now returns skills directly as an object {skillName: level}
             skills: emp.skills || {},
             totalSkills: Object.keys(emp.skills || {}).length,
             department: getDepartmentNameFromList(
-              emp.departmentId || emp.current_department_id,
-              deptData.data
+              emp.departmentId,
+              deptData.data ?? []
             ),
           }));
-          console.log("Employees with departments:", employees);
           setEmployees(employees);
 
           // Calculate department metrics after both employees and departments are set
           const metrics = calculateDepartmentMetricsFromData(
             employees,
-            deptData.data
+            deptData.data ?? []
           );
-          console.log(metrics);
           setDepartmentMetrics(metrics);
         }
       } catch (err) {
@@ -128,16 +128,15 @@ export default function EmployeesPage() {
   // Function to refresh employee data
   const refreshEmployeeData = async () => {
     try {
-      const empRes = await fetch("/api/employees");
-      const empData = await empRes.json();
+      const empResult = await employeesService.getAll();
 
-      if (empData.success) {
-        const employees = empData.data.map((emp: any) => ({
+      if (empResult.success) {
+        const employees = (empResult.data || []).map((emp: any) => ({
           ...emp,
           skills: emp.skills || {},
           totalSkills: Object.keys(emp.skills || {}).length,
           department: getDepartmentNameFromList(
-            emp.departmentId || emp.current_department_id,
+            emp.departmentId,
             departments
           ),
         }));
@@ -148,7 +147,6 @@ export default function EmployeesPage() {
         const metrics = calculateDepartmentMetricsFromData(employees, departments);
         setDepartmentMetrics(metrics);
         
-        console.log("Employee data refreshed");
       }
     } catch (err) {
       console.error("Error refreshing employee data:", err);
@@ -161,7 +159,6 @@ export default function EmployeesPage() {
   ) => {
     if (!departmentId) return "Unknown Department";
     const department = departmentsList.find((dept) => 
-      (dept._id?.toString() ?? "") === departmentId.toString() || 
       (dept.id?.toString() ?? "") === departmentId.toString()
     );
     return department ? department.name : "Unknown Department";
@@ -172,12 +169,9 @@ export default function EmployeesPage() {
     employeesList: Employee[],
     departmentsList: Department[]
   ) => {
-    console.log("Departments:", departmentsList);
-    console.log("Employees:", employeesList);
 
     return departmentsList.map((dept) => {
-      // Compare ObjectId strings directly (both _id and departmentId are ObjectId strings)
-      const deptIdStr = (dept._id?.toString() ?? dept.id?.toString() ?? "");
+      const deptIdStr = (dept.id?.toString() ?? "");
       const deptEmployees = employeesList.filter(
         (emp) => (emp.departmentId?.toString() ?? "") === deptIdStr
       );
@@ -186,7 +180,6 @@ export default function EmployeesPage() {
           !top || (emp.totalSkills || 0) > (top.totalSkills || 0) ? emp : top,
         null as Employee | null
       );
-      console.log(`Department ${dept.name}: ${deptEmployees.length} employees, top performer:`, topPerformer);
       return {
         departmentId: deptIdStr,
         departmentName: dept.name,
@@ -200,7 +193,6 @@ export default function EmployeesPage() {
   const getDepartmentName = (departmentId: string | number) => {
     if (!departmentId) return "Unknown Department";
     const department = departments.find((dept) => 
-      (dept._id?.toString() ?? "") === departmentId.toString() || 
       (dept.id?.toString() ?? "") === departmentId.toString()
     );
     return department ? department.name : "Unknown Department";
@@ -212,17 +204,13 @@ export default function EmployeesPage() {
 
     // Apply department filter first
     if (selectedDepartmentFilter && selectedDepartmentFilter !== "all") {
-      console.log("Filtering by department:", selectedDepartmentFilter);
-      console.log("Sample employee data:", employees[0]);
       
       result = result.filter((employee) => {
         // Try multiple possible department ID fields and convert to string for comparison
-        const empDeptId = (employee.departmentId || (employee as any).current_department_id || "").toString();
-        console.log(`Employee ${employee.name}: departmentId=${empDeptId}, selected=${selectedDepartmentFilter}`);
+        const empDeptId = (employee.departmentId || "").toString();
         return empDeptId === selectedDepartmentFilter;
       });
       
-      console.log("Filtered result count:", result.length);
     }
 
     // Apply search filter
@@ -398,36 +386,48 @@ export default function EmployeesPage() {
 
   // Employee inspection with API call
   const handleEmployeeInspection = async (employee: any) => {
-    console.log("Opening inspection for employee:", employee);
-    
+    const targetId =
+      employee?.id?.toString() ||
+      employee?.employeeId?.toString() ||
+      employee?.displayId?.toString() ||
+      "";
+
     try {
       // Try to fetch the latest employee data from the API
-      const response = await fetch(`/api/employees?id=${employee._id || employee.id}`);
-      const apiData = await response.json();
-      
-      let employeeData;
-      if (apiData.success && apiData.data && apiData.data.length > 0) {
-        // Use fresh data from API
-        employeeData = apiData.data[0];
-      } else {
-        // Fall back to the employee data we have
-        employeeData = employee;
+      const apiResult = targetId
+        ? await employeesService.getById(targetId)
+        : { success: false };
+
+      let employeeData = employee;
+      if (apiResult.success && Array.isArray(apiResult.data) && apiResult.data.length > 0) {
+        const matchedEmployee = apiResult.data.find((item: any) => {
+          const itemId = item?.id?.toString() || "";
+          const itemEmployeeId = item?.employeeId?.toString() || "";
+          const itemDisplayId = item?.displayId?.toString() || "";
+          return (
+            (targetId && itemId === targetId) ||
+            (targetId && itemEmployeeId === targetId) ||
+            (targetId && itemDisplayId === targetId)
+          );
+        });
+
+        employeeData = matchedEmployee || employee;
       }
 
       // Create the work history format that the modal expects
       const workHistoryData = {
         success: true,
         data: [{
-          displayId: employeeData.displayId || employeeData.employeeId || employeeData._id,
+          displayId: employeeData.displayId || employeeData.employeeId,
           name: employeeData.name,
           gender: employeeData.gender,
-          departmentId: employeeData.departmentId || employeeData.current_department_id,
+          departmentId: employeeData.departmentId,
           skills: employeeData.skills || {}, // Pass skills directly as object
         }]
       };
       
       setEmployeeWorkHistory(workHistoryData);
-      setSelectedEmployeeForInspection(employee);
+      setSelectedEmployeeForInspection(employeeData);
     } catch (error) {
       console.error("Error fetching employee data:", error);
       
@@ -435,10 +435,10 @@ export default function EmployeesPage() {
       const workHistoryData = {
         success: true,
         data: [{
-          displayId: employee.displayId || employee.employeeId || employee._id,
+          displayId: employee.displayId || employee.employeeId,
           name: employee.name,
           gender: employee.gender,
-          departmentId: employee.departmentId || employee.current_department_id,
+          departmentId: employee.departmentId,
           skills: employee.skills || {}, // Pass skills directly as object
         }]
       };
@@ -465,34 +465,38 @@ export default function EmployeesPage() {
       skills: data.skills || [],
     };
 
-    console.log("Sending newEmployee:", newEmployee);
 
     try {
-      const response = await fetch("/api/employees", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(newEmployee),
-      });
+      const result = await employeesService.create(newEmployee);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        setFormError(errorData.message || `Failed to add employee. Status ${response.status}`);
+      if (!result.success) {
+        setFormError(result.error || result.message || 'Failed to add employee');
         return;
       }
 
-      const savedEmployee = await response.json();
-      console.log("Employee added:", savedEmployee);
+      const savedEmployee = result.data as any;
 
       // Create updated employee object for the UI
       const updatedEmployee: Employee = {
-        _id: savedEmployee._id,
-        name: savedEmployee.name,
+        id: savedEmployee.id,
+        name: savedEmployee.name ?? '',
+        email: savedEmployee.email ?? '',
+        position: savedEmployee.position ?? '',
+        skillLevel: savedEmployee.skillLevel ?? '',
+        shift: savedEmployee.shift ?? '',
+        employmentType: savedEmployee.employmentType ?? '',
+        salary: savedEmployee.salary ?? 0,
+        hireDate: savedEmployee.hireDate ?? '',
+        manager: savedEmployee.manager ?? '',
+        isActive: savedEmployee.isActive ?? true,
+        skillCount: Object.keys(skillsObj).length,
+        yearsExperience: savedEmployee.yearsExperience ?? 0,
+        gender: savedEmployee.gender ?? '',
+        title: savedEmployee.title ?? '',
+        performanceScore: savedEmployee.performanceScore ?? 0,
         displayId: savedEmployee.displayId,
-        gender: savedEmployee.gender,
         departmentId: savedEmployee.departmentId,
-        skills: skillsObj, // Use the skills object we created
+        skills: skillsObj,
         totalSkills: Object.keys(skillsObj).length,
         department: getDepartmentName(savedEmployee.departmentId || ""),
       };
@@ -688,8 +692,8 @@ export default function EmployeesPage() {
                       <SelectItem value="all" className="hover:bg-purple-50 dark:hover:bg-purple-900/20">All Departments</SelectItem>
                       {departments.map((dept) => (
                         <SelectItem 
-                          key={dept._id || dept.id} 
-                          value={(dept._id || dept.id)?.toString() || ""}
+                          key={dept.id} 
+                          value={dept.id?.toString() || ""}
                           className="hover:bg-purple-50 dark:hover:bg-purple-900/20"
                         >
                           {dept.name}
@@ -779,10 +783,10 @@ export default function EmployeesPage() {
                                   {searchedEmployee.name}
                                 </h3>
                                 <p className="text-muted-foreground font-medium">
-                                  Employee ID: {(searchedEmployee as any).display_id} •
+                                  Employee ID: {(searchedEmployee as any).displayId || (searchedEmployee as any).employeeId} •
                                   Department:{" "}
                                   {getDepartmentName(
-                                    (searchedEmployee as any).current_department_id
+                                    (searchedEmployee as any).departmentId
                                   )}
                                 </p>
                               </div>
@@ -990,7 +994,7 @@ export default function EmployeesPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {departments.map((dept) => (
-                      <SelectItem key={dept._id || dept.id} value={dept._id?.toString() || dept.id?.toString() || ""}>
+                      <SelectItem key={dept.id} value={dept.id?.toString() || ""}>
                         {dept.name}
                       </SelectItem>
                     ))}
